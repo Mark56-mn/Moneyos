@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidString(val, maxLen) { return val is string && val.size() <= maxLen; }
+    function incoming() { return request.resource.data; }
+
+    match /users/{userId} {
+      match /transactions/{transactionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+                      && isValidString(incoming().name, 100)
+                      && incoming().amount is number
+                      && isValidString(incoming().date, 50)
+                      && isValidString(incoming().category, 50)
+                      && isValidString(incoming().type, 20);
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
+      match /subscriptions/{subscriptionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+                      && isValidString(incoming().name, 100)
+                      && incoming().price is number;
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
+      match /budgets/{budgetId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+                      && isValidString(incoming().category, 50)
+                      && incoming().allocated is number;
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
+      // Catch-all for other collections inside user (if they existed before e.g. bills, credit)
+      match /{document=**} {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false; 
+    }
+  }
+}

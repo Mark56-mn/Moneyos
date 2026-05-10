@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A financial transaction (income or expense)",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "date": { "type": "string" },
+        "category": { "type": "string" },
+        "type": { "type": "string" },
+        "icon": { "type": "string" },
+        "color": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "amount", "date", "category", "type"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "A recurring subscription",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "status": { "type": "string" },
+        "icon": { "type": "string" },
+        "color": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "price", "status"]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "A budget allocation for a category",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string" },
+        "allocated": { "type": "number" },
+        "icon": { "type": "string" },
+        "color": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["category", "allocated"]
+    }
+    "NetWorthEntry": {
+      "title": "Net Worth Entry",
+      "description": "An asset or liability",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["type", "name", "amount"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "A bill reminder",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "amount", "dueDate"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User transactions"
+    },
+    "/users/{userId}/subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "User subscriptions"
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/Budget" },
+      "description": "User budgets"
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "User bills"
+    },
+    "/users/{userId}/netWorthEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/NetWorthEntry" },
+      "description": "User net worth entries"
+    }
+  }
+}
