@@ -17,7 +17,7 @@ import {
   DollarSign, Calendar, Tag, Filter, MoreHorizontal,
   Sparkles, AlertTriangle, CheckCircle2, Clock, Target,
   ChevronDown, Eye, EyeOff, Wifi, WifiOff, LogOut, User,
-  Trash2, Download
+  Trash2, Download, MessageSquare, Headset
 } from "lucide-react";
 import { format, differenceInDays, parseISO, subDays } from "date-fns";
 
@@ -246,6 +246,8 @@ const NAV = [
   { id: "income", label: "Income", icon: Briefcase },
   { id: "taxes", label: "Taxes", icon: Receipt },
   { id: "insights", label: "Insights", icon: Lightbulb },
+  { id: "feedback", label: "Feedback", icon: MessageSquare },
+  { id: "support", label: "Customer Service", icon: Headset },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -677,6 +679,107 @@ function InsightsPage({ transactions, budgets }) {
   );
 }
 
+function FeedbackPage() {
+  const [feedback, setFeedback] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (feedback.trim()) {
+      setSubmitted(true);
+      setFeedback("");
+      setTimeout(() => setSubmitted(false), 3000);
+    }
+  };
+
+  return (
+    <div style={{ maxWidth: 600 }}>
+      <div className="section-title" style={{ fontSize: 16, marginBottom: 20 }}>Feedback</div>
+      <div className="card">
+        <h2 style={{ fontSize: 18, marginBottom: 10, color: 'var(--text1)' }}>We value your feedback!</h2>
+        <p style={{ fontSize: 14, color: 'var(--text2)', marginBottom: 20 }}>
+          Help us improve MoneyOS by sharing your thoughts, ideas, or issues you've encountered.
+        </p>
+        
+        {submitted ? (
+          <div style={{ padding: 16, background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 10 }}>
+            <CheckCircle2 size={18} />
+            <span style={{ fontWeight: 500 }}>Thank you for your feedback!</span>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <textarea 
+              className="form-input" 
+              placeholder="Tell us what you think..." 
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+              style={{ minHeight: 120, resize: 'vertical', paddingTop: 12 }}
+              required
+            />
+            <button type="submit" className="btn-primary" style={{ width: 'fit-content', padding: '0 24px' }}>
+              Submit Feedback
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CustomerServicePage() {
+  return (
+    <div style={{ maxWidth: 800 }}>
+      <div className="section-title" style={{ fontSize: 16, marginBottom: 20 }}>Customer Service</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20 }}>
+        
+        <div className="card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+            <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(91,141,238,0.1)', color: 'var(--blue)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <MessageSquare size={20} />
+            </div>
+            <h3 style={{ fontSize: 16, margin: 0, color: 'var(--text1)' }}>Live Chat</h3>
+          </div>
+          <p style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20, lineHeight: 1.5 }}>
+            Chat with a support representative in real-time. Available Mon-Fri, 9am-5pm EST.
+          </p>
+          <button className="btn-primary" style={{ width: '100%' }}>Start Chat</button>
+        </div>
+
+        <div className="card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+            <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Lightbulb size={20} />
+            </div>
+            <h3 style={{ fontSize: 16, margin: 0, color: 'var(--text1)' }}>Help Center</h3>
+          </div>
+          <p style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20, lineHeight: 1.5 }}>
+            Browse our comprehensive guides and FAQs to find answers to common questions.
+          </p>
+          <button className="btn-secondary" style={{ width: '100%' }}>View Articles</button>
+        </div>
+
+        <div className="card" style={{ gridColumn: '1 / -1' }}>
+          <h3 style={{ fontSize: 16, margin: '0 0 16px', color: 'var(--text1)' }}>Frequently Asked Questions</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {[
+              "How do I reset my password?",
+              "Can I connect my bank account securely?",
+              "How do budget rollovers work?",
+              "Is my financial data encrypted?"
+            ].map((faq, i) => (
+              <div key={i} style={{ padding: 14, border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 14, color: 'var(--text1)' }}>{faq}</span>
+                <ChevronRight size={16} color="var(--text3)" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
 function SettingsPage({ theme, setTheme, onSignOut }) {
   return (
     <div style={{ maxWidth: 540 }}>
@@ -1057,6 +1160,8 @@ export default function MoneyOS() {
     income: { label: "Income", cmp: <IncomePage transactions={transactions} /> },
     taxes: { label: "Taxes", cmp: <TaxesPage transactions={transactions} /> },
     insights: { label: "Insights", cmp: <InsightsPage transactions={transactions} budgets={budgets} /> },
+    feedback: { label: "Feedback", cmp: <FeedbackPage /> },
+    support: { label: "Customer Service", cmp: <CustomerServicePage /> },
     settings: { label: "Settings", cmp: <SettingsPage theme={theme || 'normal'} setTheme={handleSelectTheme} onSignOut={() => auth.signOut()} /> },
   };
 
