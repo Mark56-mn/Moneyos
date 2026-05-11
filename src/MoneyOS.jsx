@@ -20,7 +20,10 @@ import {
   Trash2, Download
 } from "lucide-react";
 import { format, differenceInDays, parseISO, subDays } from "date-fns";
-import defaultFirebaseConfig from "../firebase-applet-config.json";
+
+// Use import.meta.glob to avoid build errors if the file is missing
+const configFiles = import.meta.glob("../firebase-applet-config.json", { eager: true });
+const defaultFirebaseConfig = Object.keys(configFiles).length > 0 ? configFiles["../firebase-applet-config.json"].default : {};
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || defaultFirebaseConfig.apiKey,
@@ -198,16 +201,16 @@ const GLOBAL_CSS = `
   .divider { height: 1px; background: var(--border); margin: 6px 0; }
 
   @media (max-width: 768px) {
-    .app-shell { flex-direction: column-reverse; }
-    .sidebar { width: 100%; min-width: 100%; height: auto; min-height: 64px; border-right: none; border-top: 1px solid var(--border); padding: 0; }
+    .app-shell { flex-direction: column; }
+    .sidebar { order: 2; flex-shrink: 0; width: 100%; min-width: 100%; height: auto; min-height: 72px; border-right: none; border-top: 1px solid var(--border); padding: 0; z-index: 50; background: var(--bg2); padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 8px); }
     .sidebar.collapsed { width: 100%; min-width: 100%; }
     .sidebar-logo { display: none; }
-    .sidebar-nav { flex-direction: row; justify-content: space-around; padding: 8px 4px; overflow-x: auto; gap: 4px; }
-    .nav-item { flex-direction: column; padding: 6px; font-size: 10px; gap: 4px; flex: 1; border-radius: 8px; justify-content: center; align-items: center; }
-    .nav-item span { display: block !important; font-size: 9px; }
+    .sidebar-nav { flex-direction: row; justify-content: flex-start; padding: 8px; overflow-x: auto; overflow-y: hidden; gap: 8px; }
+    .nav-item { flex: 0 0 auto; width: 72px; flex-direction: column; padding: 6px; font-size: 10px; gap: 4px; border-radius: 8px; justify-content: center; align-items: center; }
+    .nav-item span { display: block !important; font-size: 9px; margin-top: 2px; }
     .nav-item.active::before { display: none; }
     .sidebar-bottom { display: none; }
-    .main-area { flex: 1; }
+    .main-area { order: 1; flex: 1; min-height: 0; padding-bottom: 24px; }
     .topbar { padding: 0 16px; }
     .search-wrap { display: none; }
     .stat-grid { grid-template-columns: 1fr 1fr; }
