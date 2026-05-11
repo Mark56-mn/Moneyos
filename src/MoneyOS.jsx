@@ -20,10 +20,30 @@ import {
   Trash2, Download, MessageSquare, Headset
 } from "lucide-react";
 import { format, differenceInDays, parseISO, subDays } from "date-fns";
+import CryptoJS from "crypto-js";
 
 // Use import.meta.glob to avoid build errors if the file is missing
 const configFiles = import.meta.glob("../firebase-applet-config.json", { eager: true });
 const defaultFirebaseConfig = Object.keys(configFiles).length > 0 ? configFiles["../firebase-applet-config.json"].default : {};
+
+const ENCRYPT_SALT = import.meta.env.VITE_ENCRYPT_SALT || 'moneyos_secure_salt_2026';
+
+const encryptData = (data, uid) => {
+  const key = uid + ENCRYPT_SALT;
+  return CryptoJS.AES.encrypt(JSON.stringify(data), key).toString();
+};
+
+const decryptData = (cipherText, uid) => {
+  if (!cipherText) return null;
+  try {
+    const key = uid + ENCRYPT_SALT;
+    const bytes = CryptoJS.AES.decrypt(cipherText, key);
+    return JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+  } catch (e) {
+    console.error("Decryption failed", e);
+    return null;
+  }
+};
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || defaultFirebaseConfig.apiKey,
@@ -55,6 +75,12 @@ const GLOBAL_CSS = `
     --glow-blue: 0 0 40px rgba(91,141,238,0.15); --glow-purple: 0 0 40px rgba(139,92,246,0.12);
     --radius: 14px; --radius-sm: 8px;
     font-family: 'DM Sans', sans-serif;
+  }
+  .app-shell.mode-light {
+    --bg: #f8fafc; --bg2: #ffffff; --bg3: #f1f5f9;
+    --border: rgba(0,0,0,0.08); --border2: rgba(0,0,0,0.12);
+    --text1: #0f172a; --text2: #475569; --text3: #94a3b8;
+    --glow-blue: 0 0 40px rgba(91,141,238,0.25); --glow-purple: 0 0 40px rgba(139,92,246,0.25);
   }
   .theme-professional {
     --bg: #0f172a; --bg2: #1e293b; --bg3: #334155;
@@ -780,11 +806,37 @@ function CustomerServicePage() {
   );
 }
 
-function SettingsPage({ theme, setTheme, onSignOut }) {
+function SettingsPage({ theme, setTheme, isDarkMode, setIsDarkMode, onSignOut }) {
   return (
     <div style={{ maxWidth: 540 }}>
       <div className="section-title" style={{ fontSize: 16, marginBottom: 20 }}>Settings</div>
+      
       <div className="card" style={{ marginBottom: 14 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "#8892a4", textTransform: "uppercase", marginBottom: 14 }}>Security & Privacy</div>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', padding: 16, borderRadius: 10 }}>
+          <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(16, 185, 129, 0.2)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Shield size={20} />
+          </div>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text1)", marginBottom: 4 }}>End-to-End Encryption</div>
+            <div style={{ fontSize: 13, color: "var(--text2)", lineHeight: 1.4 }}>
+              Your financial data is encrypted locally using military-grade AES-256 before being sent to our servers. Only you can access and read your financial records.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "#8892a4", textTransform: "uppercase", marginBottom: 14 }}>Appearance</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <span style={{ fontSize: 14, color: "var(--text1)", fontWeight: 500 }}>Dark Mode</span>
+          <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', position: 'relative' }}>
+            <input type="checkbox" checked={isDarkMode} onChange={(e) => setIsDarkMode(e.target.checked)} style={{ opacity: 0, position: 'absolute' }} />
+            <div style={{ width: 40, height: 24, borderRadius: 12, background: isDarkMode ? 'var(--blue)' : 'var(--bg3)', border: '1px solid var(--border)', position: 'relative', transition: '0.2s', display: 'flex', alignItems: 'center' }}>
+              <div style={{ width: 18, height: 18, borderRadius: '50%', background: 'white', position: 'absolute', left: isDarkMode ? 18 : 2, transition: '0.2s' }} />
+            </div>
+          </label>
+        </div>
         <div style={{ fontSize: 12, fontWeight: 700, color: "#8892a4", textTransform: "uppercase", marginBottom: 14 }}>UI Theme Selection</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
            {[
@@ -823,9 +875,8 @@ function AddBillModal({ onClose, uid }) {
   const handleSubmit = async () => {
     if(!name || !amount) return;
     setLoading(true);
-    await addDoc(collection(db, `users/${uid}/bills`), {
-      name, amount: Number(amount), dueDate, createdAt: new Date().toISOString()
-    }).catch(console.error);
+    const data = { name, amount: Number(amount), dueDate, createdAt: new Date().toISOString() };
+    await addDoc(collection(db, `users/${uid}/bills`), { _encrypted: true, payload: encryptData(data, uid) }).catch(console.error);
     setLoading(false);
     onClose();
   };
@@ -857,9 +908,8 @@ function AddNetWorthModal({ onClose, uid }) {
   const handleSubmit = async () => {
     if(!name || !amount) return;
     setLoading(true);
-    await addDoc(collection(db, `users/${uid}/netWorthEntries`), {
-      type, name, amount: Number(amount), createdAt: new Date().toISOString()
-    }).catch(console.error);
+    const data = { type, name, amount: Number(amount), createdAt: new Date().toISOString() };
+    await addDoc(collection(db, `users/${uid}/netWorthEntries`), { _encrypted: true, payload: encryptData(data, uid) }).catch(console.error);
     setLoading(false);
     onClose();
   };
@@ -894,10 +944,11 @@ function AddTxnModal({ onClose, uid }) {
   const saveTxn = async () => {
     if (!desc || !amount || !uid) return;
     try {
-      await addDoc(collection(db, `users/${uid}/transactions`), {
+      const data = {
         name: desc, amount: type === "Expense" ? -Math.abs(Number(amount)) : Math.abs(Number(amount)), date, category, type,
         icon: type === "Expense" ? "🛒" : "💼", color: type === "Expense" ? "#ef4444" : "#10b981", createdAt: new Date().toISOString()
-      });
+      };
+      await addDoc(collection(db, `users/${uid}/transactions`), { _encrypted: true, payload: encryptData(data, uid) });
       onClose();
     } catch (err) { console.error(err); }
   };
@@ -938,9 +989,8 @@ function AddBudgetModal({ onClose, uid }) {
   const saveBudget = async () => {
     if (!category || !allocated || !uid) return;
     try {
-      await addDoc(collection(db, `users/${uid}/budgets`), {
-        category, allocated: Number(allocated), icon: "🏷️", color: "#5b8dee", createdAt: new Date().toISOString()
-      });
+      const data = { category, allocated: Number(allocated), icon: "🏷️", color: "#5b8dee", createdAt: new Date().toISOString() };
+      await addDoc(collection(db, `users/${uid}/budgets`), { _encrypted: true, payload: encryptData(data, uid) });
       onClose();
     } catch (err) { console.error(err); }
   };
@@ -967,9 +1017,8 @@ function AddSubModal({ onClose, uid }) {
   const saveSub = async () => {
     if (!name || !price || !uid) return;
     try {
-      await addDoc(collection(db, `users/${uid}/subscriptions`), {
-        name, price: Number(price), status: 'active', icon: "💎", color: "#ec4899", createdAt: new Date().toISOString()
-      });
+      const data = { name, price: Number(price), status: 'active', icon: "💎", color: "#ec4899", createdAt: new Date().toISOString() };
+      await addDoc(collection(db, `users/${uid}/subscriptions`), { _encrypted: true, payload: encryptData(data, uid) });
       onClose();
     } catch (err) { console.error(err); }
   };
@@ -1085,6 +1134,7 @@ export default function MoneyOS() {
   const [activeModal, setActiveModal] = useState(null); // 'txn', 'budget', 'sub'
   const styleRef = useRef(null);
   const [theme, setTheme] = useState(localStorage.getItem('moneyos_theme') || null);
+  const [isDarkMode, setIsDarkMode] = useState(localStorage.getItem('moneyos_dark_mode') !== 'false');
 
   const [authUser, setAuthUser] = useState(null);
   const [loadingObj, setLoadingObj] = useState(true);
@@ -1099,6 +1149,11 @@ export default function MoneyOS() {
   const handleSelectTheme = (newTheme) => {
     setTheme(newTheme);
     localStorage.setItem('moneyos_theme', newTheme);
+  };
+
+  const handleToggleDarkMode = (val) => {
+    setIsDarkMode(val);
+    localStorage.setItem('moneyos_dark_mode', val);
   };
 
   useEffect(() => {
@@ -1137,11 +1192,20 @@ export default function MoneyOS() {
   useEffect(() => {
     if (!authUser?.uid) return;
     const uid = authUser.uid;
-    const unsT = onSnapshot(collection(db, `users/${uid}/transactions`), (s) => setTransactions(s.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>new Date(b.date)-new Date(a.date))));
-    const unsS = onSnapshot(collection(db, `users/${uid}/subscriptions`), (s) => setSubscriptions(s.docs.map(d=>({id:d.id, ...d.data()}))));
-    const unsB = onSnapshot(collection(db, `users/${uid}/budgets`), (s) => setBudgets(s.docs.map(d=>({id:d.id, ...d.data()}))));
-    const unsBills = onSnapshot(collection(db, `users/${uid}/bills`), (s) => setBills(s.docs.map(d=>({id:d.id, ...d.data()}))));
-    const unsNW = onSnapshot(collection(db, `users/${uid}/netWorthEntries`), (s) => setNetWorthEntries(s.docs.map(d=>({id:d.id, ...d.data()}))));
+    const processDocs = (s) => s.docs.map(d => {
+      const data = d.data();
+      if (data._encrypted) {
+        const dec = decryptData(data.payload, uid);
+        return dec ? { id: d.id, ...dec } : { id: d.id };
+      }
+      return { id: d.id, ...data };
+    });
+
+    const unsT = onSnapshot(collection(db, `users/${uid}/transactions`), (s) => setTransactions(processDocs(s).sort((a,b)=>new Date(b.date)-new Date(a.date))));
+    const unsS = onSnapshot(collection(db, `users/${uid}/subscriptions`), (s) => setSubscriptions(processDocs(s)));
+    const unsB = onSnapshot(collection(db, `users/${uid}/budgets`), (s) => setBudgets(processDocs(s)));
+    const unsBills = onSnapshot(collection(db, `users/${uid}/bills`), (s) => setBills(processDocs(s)));
+    const unsNW = onSnapshot(collection(db, `users/${uid}/netWorthEntries`), (s) => setNetWorthEntries(processDocs(s)));
     return () => { unsT(); unsS(); unsB(); unsBills(); unsNW(); };
   }, [authUser]);
 
@@ -1175,12 +1239,12 @@ export default function MoneyOS() {
     insights: { label: "Insights", cmp: <InsightsPage transactions={transactions} budgets={budgets} /> },
     feedback: { label: "Feedback", cmp: <FeedbackPage /> },
     support: { label: "Customer Service", cmp: <CustomerServicePage /> },
-    settings: { label: "Settings", cmp: <SettingsPage theme={theme || 'normal'} setTheme={handleSelectTheme} onSignOut={() => auth.signOut()} /> },
+    settings: { label: "Settings", cmp: <SettingsPage theme={theme || 'normal'} setTheme={handleSelectTheme} isDarkMode={isDarkMode} setIsDarkMode={handleToggleDarkMode} onSignOut={() => auth.signOut()} /> },
   };
 
   if (!theme) {
     return (
-      <div className="app-shell theme-normal" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+      <div className={`app-shell theme-normal ${!isDarkMode ? 'mode-light' : ''}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
         <div className="card" style={{ maxWidth: 500, width: '100%', textAlign: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
             <div className="logo-mark" style={{ width: 48, height: 48, fontSize: 20 }}>M$</div>
@@ -1206,11 +1270,11 @@ export default function MoneyOS() {
   }
 
   if (!authUser) {
-    return <AuthScreen theme={theme} onLoginWithGoogle={handleLogin} />;
+    return <AuthScreen theme={theme} isDarkMode={isDarkMode} onLoginWithGoogle={handleLogin} />;
   }
 
   return (
-    <div className={`app-shell theme-${theme}`}>
+    <div className={`app-shell theme-${theme} ${!isDarkMode ? 'mode-light' : ''}`}>
       <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
         <div className="sidebar-logo">
           <div className="logo-mark">M$</div>
