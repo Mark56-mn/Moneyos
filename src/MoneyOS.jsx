@@ -20,7 +20,17 @@ import {
   Trash2, Download
 } from "lucide-react";
 import { format, differenceInDays, parseISO, subDays } from "date-fns";
-import firebaseConfig from "../firebase-applet-config.json";
+import defaultFirebaseConfig from "../firebase-applet-config.json";
+
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || defaultFirebaseConfig.apiKey,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || defaultFirebaseConfig.authDomain,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || defaultFirebaseConfig.projectId,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || defaultFirebaseConfig.storageBucket,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || defaultFirebaseConfig.messagingSenderId,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || defaultFirebaseConfig.appId,
+  firestoreDatabaseId: import.meta.env.VITE_FIREBASE_DATABASE_ID || defaultFirebaseConfig.firestoreDatabaseId
+};
 
 let app, auth, db;
 try {
@@ -107,8 +117,8 @@ const GLOBAL_CSS = `
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
 
-  .app-shell { display: flex; height: 100vh; width: 100vw; overflow: hidden; background: var(--bg); }
-  .sidebar { width: 220px; min-width: 220px; height: 100vh; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; transition: width 0.3s cubic-bezier(0.4,0,0.2,1), min-width 0.3s cubic-bezier(0.4,0,0.2,1); overflow: hidden; position: relative; z-index: 10; }
+  .app-shell { display: flex; height: 100dvh; width: 100vw; overflow: hidden; background: var(--bg); }
+  .sidebar { width: 220px; min-width: 220px; height: 100dvh; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; transition: width 0.3s cubic-bezier(0.4,0,0.2,1), min-width 0.3s cubic-bezier(0.4,0,0.2,1); overflow: hidden; position: relative; z-index: 10; }
   .sidebar.collapsed { width: 64px; min-width: 64px; }
   .sidebar-logo { display: flex; align-items: center; gap: 10px; padding: 20px 16px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
   .logo-mark { width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; background: linear-gradient(135deg, #5b8dee, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: white; letter-spacing: -1px; }
@@ -1032,7 +1042,7 @@ export default function MoneyOS() {
     }
   };
 
-  if (loadingObj) return <div style={{width:'100vw',height:'100vh',background:'var(--bg)',color:'white',display:'flex',justifyContent:'center',alignItems:'center'}}>Loading MoneyOS Securely...</div>;
+  if (loadingObj) return <div style={{width:'100vw',height:'100dvh',background:'var(--bg)',color:'white',display:'flex',justifyContent:'center',alignItems:'center'}}>Loading MoneyOS Securely...</div>;
 
   const pageMap = {
     dashboard: { label: "Dashboard", cmp: <DashboardPage transactions={transactions} subscriptions={subscriptions} budgets={budgets} incomeSources={incomeSources} onAddTxn={()=>setActiveModal('txn')} /> },

@@ -4,6 +4,9 @@
 .env*
 !.env.example
 
+# Firebase applet config
+firebase-applet-config.json
+
 # Compiled output
 /dist
 /tmp
