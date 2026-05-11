@@ -1110,6 +1110,10 @@ export default function MoneyOS() {
   }, []);
 
   useEffect(() => {
+    if (!auth) {
+      setLoadingObj(false);
+      return;
+    }
     const unsub = onAuthStateChanged(auth, async (u) => {
       setAuthUser(u);
       setLoadingObj(false);
@@ -1147,6 +1151,15 @@ export default function MoneyOS() {
       await deleteDoc(doc(db, `users/${authUser.uid}/${colName}`, id)).catch(console.error);
     }
   };
+
+  if (!app || !auth) {
+    return (
+      <div style={{width:'100vw',height:'100dvh',background:'#080c12',color:'white',display:'flex',flexDirection:'column',justifyContent:'center',alignItems:'center'}}>
+        <h1 style={{fontSize: 24, marginBottom: 16}}>Firebase is not configured</h1>
+        <p style={{color: '#8892a4'}}>Please set up Firebase or provide a valid configuration.</p>
+      </div>
+    );
+  }
 
   if (loadingObj) return <div style={{width:'100vw',height:'100dvh',background:'var(--bg)',color:'white',display:'flex',justifyContent:'center',alignItems:'center'}}>Loading MoneyOS Securely...</div>;
 
